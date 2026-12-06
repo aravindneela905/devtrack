@@ -56,8 +56,15 @@ async function fetchContributorStats(
   );
   if (res.status === 202) return "computing";
   if (res.status === 401) throw new GitHubAuthError();
+
   // 204: empty repository. 403/404: access lost since the commits were made.
-  if (!res.ok || res.status === 204) return null;
+  if (res.status === 204 || res.status === 403 || res.status === 404) {
+    return null;
+  }
+
+  if (!res.ok) {
+    throw new Error(`GitHub contributor stats request failed (${res.status})`);
+  }
   const data: unknown = await res.json();
   return Array.isArray(data) ? (data as ContributorStats[]) : null;
 }

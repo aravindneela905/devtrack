@@ -319,10 +319,8 @@ describe("GET /api/metrics/diff-trend", () => {
       status: 200,
       body: [contributors("dev", [{ w: CURRENT, a: 30, d: 15, c: 3 }])],
     };
-
     // Advance time past the partial TTL (60s), which is much shorter than 30 minutes
     vi.advanceTimersByTime(65 * 1000);
-
     const second = await GET(request());
     const secondBody = await second.json();
     expect(second.status).toBe(200);
@@ -331,6 +329,24 @@ describe("GET /api/metrics/diff-trend", () => {
     expect(secondBody.weeks.at(-1)).toMatchObject({
       additions: 50,
       deletions: 20,
+    });
+  });
+
+  it("returns 502 when GitHub fails to calculate repository statistics", async () => {
+    commits = [{ repo: "dev/app", count: 2 }];
+
+    stats = {
+      "dev/app": {
+        status: 500,
+        body: { message: "Internal Server Error" },
+      },
+    };
+
+    const res = await GET(request());
+
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      error: "GitHub API error",
     });
   });
 });
